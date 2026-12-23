@@ -1,4 +1,5 @@
-﻿#include "GUI/Frames/LoginFrame.h"
+﻿#include "GUI/Frames/SellerFrame.h"
+#include "GUI/Frames/LoginFrame.h"
 #include "GUI/Frames/BuyerFrame.h"
 #include <string>
 
@@ -209,35 +210,7 @@ void LoginFrame::OnLogin()
         return;
     }
 
-    if (controller.buyerSession())
-    {
-        openBookstore();
-        return;
-    }
-    // 賣家工作區在後續階段實作。
-    wxDialog session(this, wxID_ANY, L"登入成功");
-    auto* layout = new wxBoxSizer(wxVERTICAL);
-    const int pad = session.FromDIP(22);
-    const bool isSeller = controller.roleName() == "Seller";
-    const wxString name = wxString::FromUTF8(controller.displayName().c_str());
-    auto* welcome = new wxStaticText(&session, wxID_ANY, wxEmptyString);
-    welcome->SetLabelText(wxString(L"歡迎，") + name);
-    welcome->SetFont(wxFont(wxFontInfo(16).Bold()));
-    welcome->Wrap(session.FromDIP(340));
-    layout->Add(welcome, 0, wxALL, pad);
-    auto* info = new wxStaticText(&session, wxID_ANY, wxEmptyString);
-    info->SetLabelText(wxString(isSeller ? L"賣家帳號  " : L"買家帳號  ") + username);
-    info->Wrap(session.FromDIP(340));
-    layout->Add(info, 0, wxLEFT | wxRIGHT | wxBOTTOM, pad);
-    auto* signOut = new wxButton(&session, wxID_CANCEL, L"登出並返回登入頁",
-                                 wxDefaultPosition, wxSize(session.FromDIP(270), -1));
-    layout->Add(signOut, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad);
-    session.SetSizerAndFit(layout);
-    session.CentreOnParent();
-    session.ShowModal();
-    controller.logout();
-    usernameInput->Clear();
-    usernameInput->SetFocus();
+    openBookstore();
 }
 
 void LoginFrame::OnRegister()
@@ -335,7 +308,9 @@ void LoginFrame::OnGuestBrowse()
 
 void LoginFrame::openBookstore()
 {
-    auto* store = new BuyerFrame(this, controller.buyerSession());
+    wxFrame* store = nullptr;
+    if (controller.sellerSession()) store = new SellerFrame(this,*controller.sellerSession());
+    else store = new BuyerFrame(this, controller.buyerSession());
     store->Bind(wxEVT_CLOSE_WINDOW, [this,store](wxCloseEvent&) {
         controller.logout();
         usernameInput->Clear();

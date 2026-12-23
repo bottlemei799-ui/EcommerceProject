@@ -21,13 +21,25 @@
     <ClCompile Include="Backend\Models\Payment.cpp">
       <Filter>來源檔案</Filter>
     </ClCompile>
+    <ClCompile Include="Backend\Models\Shipment.cpp">
+      <Filter>來源檔案</Filter>
+    </ClCompile>
     <ClCompile Include="Backend\Models\Product.cpp">
       <Filter>來源檔案</Filter>
     </ClCompile>
     <ClCompile Include="Backend\Controllers\BuyerController.cpp">
       <Filter>來源檔案</Filter>
     </ClCompile>
+    <ClCompile Include="Backend\Controllers\BookStore.cpp">
+      <Filter>來源檔案</Filter>
+    </ClCompile>
+    <ClCompile Include="Backend\Controllers\SellerController.cpp">
+      <Filter>來源檔案</Filter>
+    </ClCompile>
     <ClCompile Include="GUI\Frames\BuyerFrame.cpp">
+      <Filter>來源檔案</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\Frames\SellerFrame.cpp">
       <Filter>來源檔案</Filter>
     </ClCompile>
     <ClCompile Include="Backend\Models\Seller.cpp">
@@ -56,6 +68,9 @@
     <ClInclude Include="Backend\Models\Payment.h">
       <Filter>標頭檔</Filter>
     </ClInclude>
+    <ClInclude Include="Backend\Models\Shipment.h">
+      <Filter>標頭檔</Filter>
+    </ClInclude>
     <ClInclude Include="Backend\Models\CartItem.h">
       <Filter>標頭檔</Filter>
     </ClInclude>
@@ -68,7 +83,16 @@
     <ClInclude Include="Backend\Controllers\BuyerController.h">
       <Filter>標頭檔</Filter>
     </ClInclude>
+    <ClInclude Include="Backend\Controllers\BookStore.h">
+      <Filter>標頭檔</Filter>
+    </ClInclude>
+    <ClInclude Include="Backend\Controllers\SellerController.h">
+      <Filter>標頭檔</Filter>
+    </ClInclude>
     <ClInclude Include="GUI\Frames\BuyerFrame.h">
+      <Filter>標頭檔</Filter>
+    </ClInclude>
+    <ClInclude Include="GUI\Frames\SellerFrame.h">
       <Filter>標頭檔</Filter>
     </ClInclude>
     <ClInclude Include="Backend\Models\Seller.h">

@@ -162,9 +162,13 @@
   <ItemGroup>
     <ClCompile Include="Backend\Models\Cart.cpp" />
     <ClCompile Include="Backend\Models\Payment.cpp" />
+    <ClCompile Include="Backend\Models\Shipment.cpp" />
     <ClCompile Include="Backend\Models\Product.cpp" />
     <ClCompile Include="Backend\Controllers\BuyerController.cpp" />
+    <ClCompile Include="Backend\Controllers\BookStore.cpp" />
+    <ClCompile Include="Backend\Controllers\SellerController.cpp" />
     <ClCompile Include="GUI\Frames\BuyerFrame.cpp" />
+    <ClCompile Include="GUI\Frames\SellerFrame.cpp" />
     <ClCompile Include="Backend\Models\Seller.cpp" />
     <ClCompile Include="Backend\Controllers\AuthController.cpp" />
     <ClCompile Include="Backend\Models\Buyer.cpp" />
@@ -175,11 +179,15 @@
     <ClInclude Include="Backend\Models\OrderItem.h" />
     <ClInclude Include="Backend\Models\Order.h" />
     <ClInclude Include="Backend\Models\Payment.h" />
+    <ClInclude Include="Backend\Models\Shipment.h" />
     <ClInclude Include="Backend\Models\CartItem.h" />
     <ClInclude Include="Backend\Models\Cart.h" />
     <ClInclude Include="Backend\Models\Product.h" />
     <ClInclude Include="Backend\Controllers\BuyerController.h" />
+    <ClInclude Include="Backend\Controllers\BookStore.h" />
+    <ClInclude Include="Backend\Controllers\SellerController.h" />
     <ClInclude Include="GUI\Frames\BuyerFrame.h" />
+    <ClInclude Include="GUI\Frames\SellerFrame.h" />
     <ClInclude Include="Backend\Models\Seller.h" />
     <ClInclude Include="Backend\Controllers\AuthController.h" />
     <ClInclude Include="Backend\Controllers\AccountStore.h" />

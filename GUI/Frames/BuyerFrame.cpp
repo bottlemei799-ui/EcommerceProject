@@ -3,6 +3,7 @@
 #include <wx/numdlg.h>
 #include <wx/datetime.h>
 #include <algorithm>
+#include <set>
 
 namespace
 {
@@ -58,7 +59,7 @@ BuyerFrame::BuyerFrame(wxWindow* parent, const std::optional<Buyer>& buyer)
         category->Append(item);
     category->SetSelection(0);
     keyword = new wxTextCtrl(panel,wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,wxTE_PROCESS_ENTER);
-    keyword->SetHint(L"搜尋書名、作者或內容關鍵字");
+    keyword->SetHint(L"搜尋書名、作者、賣家或內容");
     auto* go = new wxButton(panel,wxID_ANY,L"搜尋");
     auto* reset = new wxButton(panel,wxID_ANY,L"全部書籍");
     search->Add(category,0,wxALIGN_CENTER_VERTICAL|wxRIGHT,FromDIP(8));
@@ -78,6 +79,7 @@ BuyerFrame::BuyerFrame(wxWindow* parent, const std::optional<Buyer>& buyer)
     shelf->InsertColumn(2,L"分類",wxLIST_FORMAT_LEFT,FromDIP(112));
     shelf->InsertColumn(3,L"售價",wxLIST_FORMAT_RIGHT,FromDIP(105));
     shelf->InsertColumn(4,L"可購買數量",wxLIST_FORMAT_RIGHT,FromDIP(120));
+    shelf->InsertColumn(5,L"賣家",wxLIST_FORMAT_LEFT,FromDIP(145));
     root->Add(shelf,1,wxEXPAND|wxLEFT|wxRIGHT,pad);
     auto* actions = new wxBoxSizer(wxHORIZONTAL);
     actions->Add(label(panel,L"雙擊書名可查看簡介",10,ink),0,wxALIGN_CENTER_VERTICAL);
@@ -96,7 +98,7 @@ BuyerFrame::BuyerFrame(wxWindow* parent, const std::optional<Buyer>& buyer)
     shelf->Bind(wxEVT_LIST_ITEM_SELECTED,[this](wxListEvent&){ detail->Enable(); });
     shelf->Bind(wxEVT_LIST_ITEM_DESELECTED,[this](wxListEvent&){ detail->Disable(); });
     shelf->Bind(wxEVT_SIZE,[this](wxSizeEvent& e){
-        const int available = shelf->GetClientSize().x - FromDIP(448);
+        const int available = shelf->GetClientSize().x - FromDIP(593);
         const int width = (std::max)(FromDIP(160),available);
         if (shelf->GetColumnWidth(0) != width) shelf->SetColumnWidth(0,width);
         e.Skip();
@@ -155,6 +157,7 @@ void BuyerFrame::showProducts(const std::vector<Product>& products)
         shelf->SetItem(row,3,wxString::Format(L"NT$ %d",book.getPrice()));
         const int stock = book.getAvailableStock();
         shelf->SetItem(row,4,stock > 0 ? wxString::Format(L"%d 本",stock) : wxString(L"暫時缺貨"));
+        shelf->SetItem(row,5,u(book.getSeller().getStoreName()));
         if (row % 2) shelf->SetItemBackgroundColour(row,wxColour(242,247,244));
         if (!stock) shelf->SetItemTextColour(row,wxColour(156,60,37));
     }
@@ -179,6 +182,7 @@ void BuyerFrame::showBook(const Product& book)
 
     details->Add(label(&dialog,u(book.getName()),16,ink,true),0,wxBOTTOM,pad/2);
     details->Add(label(&dialog,u(book.author())+L"   /   "+u(book.category()),10,green),0,wxBOTTOM,pad);
+    details->Add(label(&dialog,L"賣家　"+u(book.getSeller().getStoreName()),10,ink),0,wxBOTTOM,pad);
     auto* summary = label(&dialog,u(book.summary()),11,ink);
     summary->Wrap(dialog.FromDIP(310));
     details->Add(summary,0,wxBOTTOM,pad);
@@ -247,22 +251,34 @@ void BuyerFrame::showCart(const Cart& cart)
     wxDialog dlg(this,wxID_ANY,L"購物車");
     auto* box=new wxBoxSizer(wxVERTICAL);
     const int pad=FromDIP(16);
+    dlg.SetBackgroundColour(paper);
     auto* total=label(&dlg,L"購物車",14,green,true);
     box->Add(total,0,wxALL,pad);
-    auto* list=new wxListCtrl(&dlg,wxID_ANY,wxDefaultPosition,FromDIP(wxSize(530,215)),
+    auto* list=new wxListCtrl(&dlg,wxID_ANY,wxDefaultPosition,FromDIP(wxSize(710,235)),
                               wxLC_REPORT|wxLC_SINGLE_SEL|wxLC_HRULES);
-    list->InsertColumn(0,L"書名",wxLIST_FORMAT_LEFT,FromDIP(185));
+    list->EnableCheckBoxes(true);
+    list->InsertColumn(0,L"勾選書籍",wxLIST_FORMAT_LEFT,FromDIP(215));
     list->InsertColumn(1,L"單價",wxLIST_FORMAT_RIGHT,FromDIP(100));
     list->InsertColumn(2,L"數量",wxLIST_FORMAT_RIGHT,FromDIP(80));
     list->InsertColumn(3,L"小計",wxLIST_FORMAT_RIGHT,FromDIP(120));
+    list->InsertColumn(4,L"賣家",wxLIST_FORMAT_LEFT,FromDIP(145));
     box->Add(list,1,wxEXPAND|wxLEFT|wxRIGHT,pad);
+    auto* options = new wxBoxSizer(wxHORIZONTAL);
+    auto* hint=label(&dlg,L"請勾選同一賣家的書籍。",10,green,true);
+    auto* same=new wxButton(&dlg,wxID_ANY,L"勾選同店");
+    auto* clear=new wxButton(&dlg,wxID_ANY,L"取消勾選");
+    options->Add(hint,0,wxALIGN_CENTER_VERTICAL);
+    options->AddStretchSpacer();
+    options->Add(same,0,wxRIGHT,pad/2);
+    options->Add(clear);
+    box->Add(options,0,wxEXPAND|wxLEFT|wxRIGHT|wxTOP,pad);
     box->Add(label(&dlg,controller.isDemo()?L"登出後，購物車與本次訂單將一併清除。":L"結帳後保留庫存，訂單為待付款。登出會清空未結帳商品。",10,ink),
              0,wxLEFT|wxRIGHT|wxTOP,pad);
     auto* buttons=new wxBoxSizer(wxHORIZONTAL);
     auto* edit=new wxButton(&dlg,wxID_ANY,L"修改數量");
     auto* remove=new wxButton(&dlg,wxID_ANY,L"移除");
     auto* back=new wxButton(&dlg,wxID_CANCEL,L"繼續選購");
-    auto* submit=new wxButton(&dlg,wxID_ANY,L"結帳");
+    auto* submit=new wxButton(&dlg,wxID_ANY,L"結帳所選");
     buttons->Add(edit,0,wxRIGHT,pad/2);
     buttons->Add(remove);
     buttons->AddStretchSpacer();
@@ -270,33 +286,104 @@ void BuyerFrame::showCart(const Cart& cart)
     buttons->Add(submit);
     box->Add(buttons,0,wxEXPAND|wxALL,pad);
     dlg.SetSizerAndFit(box);
+    // 勾選決定結帳範圍，反白列僅供調整數量與移除。
+    std::set<int> ids;
+    bool rebuilding=false;
+    auto update=[&]() {
+        if (rebuilding) return;
+        ids.clear();
+        std::string store;
+        bool mixed=false;
+        int count=0, amount=0;
+        for (long row=0;row<list->GetItemCount();++row) {
+            if (!list->IsItemChecked(row)) continue;
+            const auto& line=cart.getItems().at(static_cast<size_t>(row));
+            const auto& product=line.getProduct();
+            const auto& key=product.getSeller().getUsername();
+            if (store.empty()) store=key;
+            else if (store!=key) mixed=true;
+            ids.insert(product.getProductId());
+            count+=line.getQuantity();
+            amount+=line.getSubtotal();
+        }
+        total->SetLabelText(wxString::Format(L"購物車 %d 本　　 已勾選 %d 本　　 合計 NT$ %d",
+            cart.count(),count,amount));
+        hint->SetForegroundColour(mixed ? wxColour(165,55,28) : green);
+        if (mixed) hint->SetLabelText(L"已勾選不同賣家，請分開結帳。");
+        else if (ids.empty()) hint->SetLabelText(cart.count()?L"勾選書籍後，可一次選取同店商品。":L"購物車是空的。");
+        else hint->SetLabelText(L"只結帳勾選的商品，其餘書籍會保留。");
+        same->Enable(!mixed && !ids.empty());
+        clear->Enable(!ids.empty());
+        submit->Enable(!mixed && !ids.empty());
+        dlg.Layout();
+    };
     auto fill=[&](){
+        rebuilding=true;
         list->DeleteAllItems();
         for (const auto& item:cart.getItems()) {
             const long row=list->InsertItem(list->GetItemCount(),u(item.getProduct().getName()));
+            if (ids.contains(item.getProduct().getProductId())) list->CheckItem(row,true);
+            list->SetItem(row,4,u(item.getProduct().getSeller().getStoreName()));
             list->SetItem(row,1,wxString::Format(L"NT$ %d",item.getUnitPrice()));
             list->SetItem(row,2,wxString::Format(L"%d 本",item.getQuantity()));
             list->SetItem(row,3,wxString::Format(L"NT$ %d",item.getSubtotal()));
         }
         const bool any=cart.count()>0;
-        total->SetLabel(any?wxString::Format(L"共 %d 本　合計 NT$ %d",cart.count(),cart.calculateTotal()):wxString(L"購物車是空的"));
-        edit->Enable(any);remove->Enable(any);submit->Enable(any);
+        edit->Enable(any);
+        remove->Enable(any);
+        rebuilding=false;
+        update();
         refreshCart();
-        dlg.Layout();
     };
+    list->Bind(wxEVT_LIST_ITEM_CHECKED,[&](wxListEvent&){update();});
+    list->Bind(wxEVT_LIST_ITEM_UNCHECKED,[&](wxListEvent&){update();});
+    clear->Bind(wxEVT_BUTTON,[&](wxCommandEvent&){
+        rebuilding=true;
+        for (long i=0;i<list->GetItemCount();++i) list->CheckItem(i,false);
+        rebuilding=false;
+        update();
+    });
+    same->Bind(wxEVT_BUTTON,[&](wxCommandEvent&){
+        std::string key;
+        for (const auto& item:cart.getItems())
+            if (ids.contains(item.getProduct().getProductId())) {
+                key=item.getProduct().getSeller().getUsername();
+                break;
+            }
+        if (key.empty()) return;
+        rebuilding=true;
+        long i=0;
+        for (const auto& item:cart.getItems())
+            list->CheckItem(i++,item.getProduct().getSeller().getUsername()==key);
+        rebuilding=false;
+        update();
+    });
     auto selected=[&](){
         long row=list->GetNextItem(-1,wxLIST_NEXT_ALL,wxLIST_STATE_SELECTED);
         if (row<0 || static_cast<size_t>(row)>=cart.getItems().size()) {
-            wxMessageBox(L"請先選取一筆書籍。",L"購物車",wxOK,&dlg);return -1;
+            wxMessageBox(L"請點一下書名反白該列，再修改數量或移除。",L"購物車",wxOK,&dlg);return -1;
         }
         return cart.getItems()[row].getProduct().getProductId();
     };
     edit->Bind(wxEVT_BUTTON,[&](wxCommandEvent&){selectedProductId=selected();if(selectedProductId>0){OnUpdateQuantity();fill();}});
     remove->Bind(wxEVT_BUTTON,[&](wxCommandEvent&){selectedProductId=selected();if(selectedProductId>0){OnRemoveItem();fill();}});
     submit->Bind(wxEVT_BUTTON,[&](wxCommandEvent&){
-        if (wxMessageBox(wxString::Format(L"確認送出 %d 本，合計 NT$ %d 的訂單？",cart.count(),cart.calculateTotal()),
-            L"確認結帳",wxYES_NO|wxNO_DEFAULT|wxICON_QUESTION,&dlg)!=wxYES) return;
+        update();
+        if (!submit->IsEnabled() || ids.empty()) return;
+        const Cart batch=cart.subset(ids,true);
+        const auto seller=u(batch.getItems().front().getProduct().getSeller().getStoreName());
+        const auto prompt=L"賣家　"+seller+wxString::Format(
+            L"\n本次結帳 %d 本，合計 NT$ %d。\n其餘 %d 本將保留在購物車。\n\n確認送出訂單？",
+            batch.count(),batch.calculateTotal(),cart.count()-batch.count());
+        if (wxMessageBox(prompt,L"確認結帳",wxYES_NO|wxNO_DEFAULT|wxICON_QUESTION,&dlg)!=wxYES) return;
+        controller.setCheckoutSelection(ids);
+        const int before=cart.count();
         OnCheckout();
+        if (cart.count()<before) {
+            ids.clear();
+            if (cart.count()==0) dlg.EndModal(wxID_OK);
+            else fill();
+        }
     });
     fill();
     dlg.CentreOnParent();
@@ -337,7 +424,7 @@ void BuyerFrame::OnViewOrders()
         if (list.empty()) return;
         int index = 0;
         for (auto it = list.rbegin(); it != list.rend(); ++it) {
-            const wxString status = it->getStatus()=="Paid" ? L"已付款" :
+            const wxString status = it->getStatus()=="Shipped" ? L"已出貨" : it->getStatus()=="Paid" ? L"已付款" :
                 (it->getStatus()=="Cancelled" ? L"已取消" : L"待付款");
             int pos = pick->Append(wxString::Format(L"#%d　",it->orderId) + status +
                 wxString::Format(L"　NT$ %d",it->getTotal()));
@@ -356,9 +443,13 @@ void BuyerFrame::OnViewOrders()
         if (!order.payment) {
             info += L"已保留庫存，請選擇「前往付款」。";
             pay->Enable();
-        } else if (order.getStatus()=="Paid") {
+        } else if (order.payment->status=="Success") {
             info += L"付款成功　交易編號 " + u(order.payment->transactionId) + L"\n付款時間　";
             info += wxDateTime(static_cast<time_t>(order.payment->paidAt)).Format(L"%Y-%m-%d %H:%M");
+            if (order.shipment) {
+                info += L"\n託運單號　" + u(order.shipment->trackingNumber);
+                info += L"\n出貨時間　" + wxDateTime(static_cast<time_t>(order.shipment->shippedAt)).Format(L"%Y-%m-%d %H:%M");
+            }
         } else info += L"付款失敗，訂單已取消，保留庫存已釋放。";
         text->ChangeValue(info);
         text->ShowPosition(0);
@@ -414,5 +505,5 @@ void BuyerFrame::OnCheckout()
     }
     wxMessageBox(wxString::Format(L"訂單 #%d 已成立，合計 NT$ %d。\n目前待付款，庫存已保留。請至「我的訂單」完成付款。",
                 order->getOrderId(),order->getTotal()),L"結帳成功",wxOK|wxICON_INFORMATION,cartDialog);
-    cartDialog->EndModal(wxID_OK);
+
 }

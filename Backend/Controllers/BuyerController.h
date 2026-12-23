@@ -11,6 +11,7 @@ class BuyerController
     std::optional<Buyer> currentBuyer;
     std::vector<Product> catalog;
     Cart cart;
+    std::set<int> checkoutIds;
     std::vector<Order> orders;
     int nextId = 1001;
     std::string error;
@@ -20,8 +21,9 @@ public:
     explicit BuyerController(const std::optional<Buyer>& buyer);
     bool addToCart(int productId, int quantity);
     bool updateCartItem(int productId, int quantity);
-    void removeCartItem(int productId) { cart.removeItem(productId); }
+    void removeCartItem(int productId) { checkoutIds.erase(productId); cart.removeItem(productId); }
     const Cart& getCart() const { return cart; }
+    void setCheckoutSelection(const std::set<int>& ids) { checkoutIds = ids; }
     const Order* checkout();
     std::string pay(int orderId, bool simulatedSuccess);
     const std::vector<Order>& viewOrders() const { return orders; }

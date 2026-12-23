@@ -13,6 +13,7 @@ public:
     const std::string& displayName() const { return currentName; }
     const std::string& roleName() const { return currentRole; }
     const std::optional<Buyer>& buyerSession() const { return activeBuyer; }
+    const std::optional<Seller>& sellerSession() const { return activeSeller; }
     int userId() const { return currentId; }
 
     bool registerBuyer(Buyer buyer);
@@ -22,6 +23,7 @@ public:
 
 private:
     std::optional<Buyer> activeBuyer;
+    std::optional<Seller> activeSeller;
     int currentId = 0;
     std::string currentName, currentRole;
     std::wstring error;

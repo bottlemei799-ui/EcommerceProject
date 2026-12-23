@@ -2,6 +2,7 @@
 #include "Backend/Models/OrderItem.h"
 #include <vector>
 #include <ctime>
+#include "Backend/Models/Shipment.h"
 #include <optional>
 #include "Backend/Models/Payment.h"
 
@@ -11,6 +12,9 @@ class Order {
     std::string status = "PendingPayment";
 public:
     std::optional<PaymentRecord> payment;
+    std::optional<Shipment> shipment;
+    std::string ship();
+    void markShipped() { status = "Shipped"; }
     void markPaid() { status = "Paid"; }
     void cancel() { status = "Cancelled"; }
     int orderId, buyerId;

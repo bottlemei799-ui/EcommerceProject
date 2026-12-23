@@ -128,6 +128,7 @@ bool AuthController::loginDemoBuyer(const std::string& provider, const std::stri
 void AuthController::logout()
 {
     activeBuyer.reset();
+    activeSeller.reset();
     currentId = 0;
     currentRole.clear();
     currentName.clear();
@@ -155,6 +156,7 @@ bool AuthController::login(const std::string& username, std::string password, co
     if (data.back() != '\n') return false;
     std::istringstream rows(data);
     std::string line, record, name, email, phone, createdAt;
+    int sellerRank = 0, slot = 0;
     int id = 0;
     while (std::getline(rows, line))
     {
@@ -163,6 +165,8 @@ bool AuthController::login(const std::string& username, std::string password, co
         for (auto& field : fields)
             if (!std::getline(row, field, '\t') || !accounts::valid(field)) return false;
         if (!row.eof() || (fields[0] != "Buyer" && fields[0] != "Seller")) return false;
+        // accounts.tsv 依註冊順序附加，依賣家註冊順序分配書店。
+        if (fields[0]=="Seller") { ++sellerRank; if (fields[2]==username) slot=sellerRank; }
         if (fields[0] != role || fields[2] != username) continue;
         if (id != 0) return false;
         for (char c : fields[1])
@@ -198,6 +202,13 @@ bool AuthController::login(const std::string& username, std::string password, co
         activeBuyer.emplace(username, "", name, email, phone);
         activeBuyer->buyerId = id;
         activeBuyer->createdAt = createdAt;
+    }
+    else {
+        activeSeller.emplace(username,"",name,email,phone);
+        activeSeller->sellerId = id;
+        activeSeller->createdAt = createdAt;
+        if (slot==1) activeSeller->storeKey="demo_books";
+        if (slot==2) activeSeller->storeKey="books_2";
     }
     currentId = id;
     currentRole = role;
