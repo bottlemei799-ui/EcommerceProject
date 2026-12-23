@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="EcommerceProject.vcxproj" Id="6cd48c78-5d03-43ce-a011-df857e7fadfd">
+    <Platform Solution="Debug|x64" Project="Win32" />
+  </Project>
+</Solution>
