@@ -2,12 +2,17 @@
 #include "Backend/Models/OrderItem.h"
 #include <vector>
 #include <ctime>
+#include <optional>
+#include "Backend/Models/Payment.h"
 
 class Order {
     std::vector<OrderItem> items;
     int totalAmount = 0;
     std::string status = "PendingPayment";
 public:
+    std::optional<PaymentRecord> payment;
+    void markPaid() { status = "Paid"; }
+    void cancel() { status = "Cancelled"; }
     int orderId, buyerId;
     std::string seller;
     long long createdAt;

@@ -14,6 +14,8 @@ class BuyerFrame : public wxFrame
     wxDialog* cartDialog = nullptr;
     wxButton* cartButton = nullptr;
     void refreshCart();
+    wxDialog* orderDialog = nullptr;
+    int selectedOrderId = 0;
     int selectedProductId = 0;
     std::vector<Product> visibleBooks;
     void showSelection();
@@ -25,6 +27,7 @@ public:
     void OnRemoveItem();
     void OnCheckout();
     void OnViewOrders();
+    void OnPayment();
     BuyerFrame(wxWindow* parent, const std::optional<Buyer>& buyer);
     void OnSearchProduct();
     void showProducts(const std::vector<Product>& products);

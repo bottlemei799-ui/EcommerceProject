@@ -34,17 +34,18 @@ namespace
         return text.find_first_not_of(L" \t\r\n\u3000") != std::wstring::npos;
     }
 
-    // 本機操作示範。僅在此工作階段顯示測試帳號，密碼不離開表單。
+    // 本機操作示範。僅在此工作階段顯示帳號格式，密碼不離開表單。
     bool DemoForm(wxWindow* parent, bool facebook, std::string& shown)
     {
-        wxDialog dialog(parent, wxID_ANY, L"其他登入（本機模擬）");
+        wxDialog dialog(parent, wxID_ANY, facebook ? L"FB 登入" : L"Google 登入");
         const int gap = dialog.FromDIP(12);
         auto* form = new wxBoxSizer(wxVERTICAL);
         auto* heading = new wxStaticText(&dialog, wxID_ANY,
-            facebook ? L"Facebook 模擬登入" : L"Google 模擬登入");
+            facebook ? L"FB 登入" : L"Google 登入");
         heading->SetFont(wxFont(wxFontInfo(15).Bold()));
         heading->SetForegroundColour(wxColour(19,88,71));
         form->Add(heading, 0, wxBOTTOM, gap);
+        form->Add(new wxStaticText(&dialog, wxID_ANY, L"僅檢查格式，未連接第三方服務。請使用虛構資料。"), 0, wxBOTTOM, gap);
         
         form->Add(new wxStaticText(&dialog, wxID_ANY,
             facebook ? L"帳號（電子郵件或電話）" : L"帳號（電子郵件）"), 0, wxBOTTOM, gap/2);
@@ -73,7 +74,7 @@ namespace
             {
                 wxMessageBox(facebook ? L"請輸入電子郵件或 8 至 15 位電話號碼，可加國際冠碼 +。"
                                       : L"請輸入電子郵件格式，例如 reader@example.com。",
-                             L"請確認測試帳號", wxOK | wxICON_INFORMATION, &dialog);
+                             L"請確認帳號格式", wxOK | wxICON_INFORMATION, &dialog);
                 account->SetFocus();
                 return;
             }
@@ -141,13 +142,13 @@ LoginFrame::LoginFrame()
     actions->Add(guest, 1);
     form->Add(actions, 0, wxEXPAND);
 
-    auto* demoLabel = new wxStaticText(panel, wxID_ANY, L"其他登入（本機模擬）");
+    auto* demoLabel = new wxStaticText(panel, wxID_ANY, L"其他登入方式");
     demoLabel->SetForegroundColour(wxColour(19,88,71));
     form->Add(demoLabel, 0, wxTOP, 2 * gap);
     auto* demos = new wxBoxSizer(wxHORIZONTAL);
-    auto* google = new wxButton(panel, wxID_ANY, L"Google 模擬登入",
+    auto* google = new wxButton(panel, wxID_ANY, L"Google 登入",
                                 wxDefaultPosition, wxSize(-1,FromDIP(36)));
-    auto* facebook = new wxButton(panel, wxID_ANY, L"Facebook 模擬登入",
+    auto* facebook = new wxButton(panel, wxID_ANY, L"FB 登入",
                                   wxDefaultPosition, wxSize(-1,FromDIP(36)));
     demos->Add(google, 1, wxRIGHT, gap);
     demos->Add(facebook, 1);

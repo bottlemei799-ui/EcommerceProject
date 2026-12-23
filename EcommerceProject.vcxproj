@@ -161,6 +161,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Backend\Models\Cart.cpp" />
+    <ClCompile Include="Backend\Models\Payment.cpp" />
     <ClCompile Include="Backend\Models\Product.cpp" />
     <ClCompile Include="Backend\Controllers\BuyerController.cpp" />
     <ClCompile Include="GUI\Frames\BuyerFrame.cpp" />
@@ -173,6 +174,7 @@
   <ItemGroup>
     <ClInclude Include="Backend\Models\OrderItem.h" />
     <ClInclude Include="Backend\Models\Order.h" />
+    <ClInclude Include="Backend\Models\Payment.h" />
     <ClInclude Include="Backend\Models\CartItem.h" />
     <ClInclude Include="Backend\Models\Cart.h" />
     <ClInclude Include="Backend\Models\Product.h" />

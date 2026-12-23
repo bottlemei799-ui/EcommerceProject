@@ -256,7 +256,7 @@ void BuyerFrame::showCart(const Cart& cart)
     list->InsertColumn(2,L"數量",wxLIST_FORMAT_RIGHT,FromDIP(80));
     list->InsertColumn(3,L"小計",wxLIST_FORMAT_RIGHT,FromDIP(120));
     box->Add(list,1,wxEXPAND|wxLEFT|wxRIGHT,pad);
-    box->Add(label(&dlg,controller.isDemo()?L"模擬買家：登出後清除購物車與示範訂單。":L"結帳後保留庫存，訂單為待付款。登出會清空未結帳商品。",10,ink),
+    box->Add(label(&dlg,controller.isDemo()?L"登出後，購物車與本次訂單將一併清除。":L"結帳後保留庫存，訂單為待付款。登出會清空未結帳商品。",10,ink),
              0,wxLEFT|wxRIGHT|wxTOP,pad);
     auto* buttons=new wxBoxSizer(wxHORIZONTAL);
     auto* edit=new wxButton(&dlg,wxID_ANY,L"修改數量");
@@ -307,25 +307,100 @@ void BuyerFrame::showCart(const Cart& cart)
 
 void BuyerFrame::OnViewOrders()
 {
-    const auto& orders=controller.viewOrders();
+    const auto& orders = controller.viewOrders();
     if (orders.empty()) { wxMessageBox(L"目前沒有訂單。",L"我的訂單",wxOK,this); return; }
     wxDialog dlg(this,wxID_ANY,L"我的訂單");
-    auto* box=new wxBoxSizer(wxVERTICAL);
-    auto* text=new wxTextCtrl(&dlg,wxID_ANY,wxEmptyString,wxDefaultPosition,FromDIP(wxSize(480,310)),wxTE_MULTILINE|wxTE_READONLY);
-    wxString history;
-    for (auto i=orders.rbegin();i!=orders.rend();++i) {
-        history+=wxString::Format(L"訂單 #%d　待付款　NT$ %d\n",i->getOrderId(),i->getTotal());
-        history+=wxDateTime(static_cast<time_t>(i->createdAt)).Format(L"%Y-%m-%d %H:%M")+L"\n";
-        for (const auto& line:i->getItems())
-            history+=u(line.productNameSnapshot)+wxString::Format(L"　%d 本 × NT$ %d = NT$ %d\n",line.quantity,line.unitPrice,line.getSubtotal());
-        history+=L"\n";
-    }
-    text->ChangeValue(history);
+    orderDialog = &dlg;
+    dlg.SetBackgroundColour(paper);
+    auto* box = new wxBoxSizer(wxVERTICAL);
+    box->Add(label(&dlg,L"我的訂單",16,green,true),0,wxALL,FromDIP(16));
+    auto* pick = new wxChoice(&dlg,wxID_ANY);
+    auto* text = new wxTextCtrl(&dlg,wxID_ANY,wxEmptyString,wxDefaultPosition,
+        FromDIP(wxSize(460,220)),wxTE_MULTILINE|wxTE_READONLY);
+    auto* pay = new wxButton(&dlg,wxID_ANY,L"前往付款");
+    box->Add(pick,0,wxEXPAND|wxLEFT|wxRIGHT,FromDIP(16));
     box->Add(text,1,wxEXPAND|wxALL,FromDIP(16));
-    box->Add(new wxButton(&dlg,wxID_OK,L"返回"),0,wxALIGN_RIGHT|wxBOTTOM|wxRIGHT,FromDIP(16));
+    box->Add(label(&dlg,controller.isDemo() ? L"本次訂單僅保留至登出，不會實際扣款。" :
+        L"本機交易不會實際扣款。付款失敗時，系統會取消訂單。",10,ink),
+        0,wxLEFT|wxRIGHT,FromDIP(16));
+    auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+    buttons->AddStretchSpacer();
+    buttons->Add(new wxButton(&dlg,wxID_CANCEL,L"返回"),0,wxRIGHT,FromDIP(10));
+    buttons->Add(pay);
+    box->Add(buttons,0,wxEXPAND|wxALL,FromDIP(16));
+
+    auto refresh = [&](int preferred) {
+        const auto& list = controller.viewOrders();
+        pick->Clear();
+        pay->Disable();
+        text->Clear();
+        if (list.empty()) return;
+        int index = 0;
+        for (auto it = list.rbegin(); it != list.rend(); ++it) {
+            const wxString status = it->getStatus()=="Paid" ? L"已付款" :
+                (it->getStatus()=="Cancelled" ? L"已取消" : L"待付款");
+            int pos = pick->Append(wxString::Format(L"#%d　",it->orderId) + status +
+                wxString::Format(L"　NT$ %d",it->getTotal()));
+            if (it->orderId == preferred) index = pos;
+        }
+        pick->SetSelection(index);
+        const auto& order = list[list.size()-1-index];
+        selectedOrderId = order.orderId;
+        wxString info = L"下單時間　";
+        info += wxDateTime(static_cast<time_t>(order.createdAt)).Format(L"%Y-%m-%d %H:%M");
+        info += L"\n\n";
+        for (const auto& item : order.getItems())
+            info += u(item.productNameSnapshot) + wxString::Format(L"　%d 本 × NT$ %d = NT$ %d\n",
+                item.quantity,item.unitPrice,item.getSubtotal());
+        info += wxString::Format(L"\n合計　NT$ %d\n\n",order.getTotal());
+        if (!order.payment) {
+            info += L"已保留庫存，請選擇「前往付款」。";
+            pay->Enable();
+        } else if (order.getStatus()=="Paid") {
+            info += L"付款成功　交易編號 " + u(order.payment->transactionId) + L"\n付款時間　";
+            info += wxDateTime(static_cast<time_t>(order.payment->paidAt)).Format(L"%Y-%m-%d %H:%M");
+        } else info += L"付款失敗，訂單已取消，保留庫存已釋放。";
+        text->ChangeValue(info);
+        text->ShowPosition(0);
+    };
+    pick->Bind(wxEVT_CHOICE,[&](wxCommandEvent& event){
+        const auto& list = controller.viewOrders();
+        const int i = event.GetSelection();
+        if (i >= 0 && static_cast<size_t>(i) < list.size()) refresh(list[list.size()-1-i].orderId);
+    });
+    pay->Bind(wxEVT_BUTTON,[&](wxCommandEvent&){
+        OnPayment();
+        refresh(selectedOrderId);
+    });
+    refresh(0);
     dlg.SetSizerAndFit(box);
     dlg.CentreOnParent();
     dlg.ShowModal();
+    orderDialog = nullptr;
+}
+
+void BuyerFrame::OnPayment()
+{
+    if (!orderDialog) return;
+    int amount = 0;
+    for (const auto& o : controller.viewOrders())
+        if (o.orderId == selectedOrderId) amount = o.getTotal();
+    if (!amount) return;
+    wxMessageDialog confirm(orderDialog,
+        wxString::Format(L"訂單 #%d　NT$ %d\n\n本機交易不會實際扣款。付款失敗時，訂單將自動取消。\n選擇「返回」可保留待付款狀態。",selectedOrderId,amount),
+        L"確認付款",wxYES_NO|wxCANCEL|wxICON_QUESTION);
+    confirm.SetYesNoCancelLabels(L"確認付款",L"付款失敗",L"返回");
+    const int choice = confirm.ShowModal();
+    if (choice != wxID_YES && choice != wxID_NO) return;
+    const auto result = controller.pay(selectedOrderId,choice == wxID_YES);
+    OnSearchProduct();
+    wxString message;
+    if (result=="Success") message=L"付款成功，訂單已標記為已付款。";
+    else if (result=="Failed") message=L"付款失敗，訂單已取消，保留庫存已釋放。";
+    else if (result=="NotAllowed") message=L"目前訂單不允許付款。";
+    else message=u(controller.lastError());
+    wxMessageBox(message,L"付款結果",wxOK |
+        (result=="Success" ? wxICON_INFORMATION : wxICON_WARNING),orderDialog);
 }
 
 void BuyerFrame::OnCheckout()
@@ -337,7 +412,7 @@ void BuyerFrame::OnCheckout()
         wxMessageBox(u(controller.lastError()),L"結帳失敗",wxOK|wxICON_WARNING,cartDialog);
         return;
     }
-    wxMessageBox(wxString::Format(L"訂單 #%d 已成立，合計 NT$ %d。\n目前待付款，庫存已保留。可至「我的訂單」查看。",
+    wxMessageBox(wxString::Format(L"訂單 #%d 已成立，合計 NT$ %d。\n目前待付款，庫存已保留。請至「我的訂單」完成付款。",
                 order->getOrderId(),order->getTotal()),L"結帳成功",wxOK|wxICON_INFORMATION,cartDialog);
     cartDialog->EndModal(wxID_OK);
 }

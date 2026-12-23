@@ -23,6 +23,7 @@ public:
     void removeCartItem(int productId) { cart.removeItem(productId); }
     const Cart& getCart() const { return cart; }
     const Order* checkout();
+    std::string pay(int orderId, bool simulatedSuccess);
     const std::vector<Order>& viewOrders() const { return orders; }
     const std::string& lastError() const { return error; }
     bool isDemo() const { return currentBuyer && currentBuyer->getBuyerId() < 0; }

@@ -109,13 +109,13 @@ namespace {
     }
 
     // 單一訂單使用獨立檔案；先寫暫存檔，再以重新命名完成提交。
-    bool writeOrder(const Order& o)
+    bool writeOrder(const Order& o, bool replacing = false)
     {
         auto folder = orderFolder();
         if (folder.empty()) return false;
         fs::create_directories(folder);
         auto file = folder / (std::to_string(o.orderId)+".order");
-        if (fs::exists(file)) return false;
+        if (fs::exists(file) != replacing) return false;
         auto tmp = file;
         tmp += ".tmp";
         std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
@@ -124,9 +124,19 @@ namespace {
         for (const auto& line : o.getItems())
             out << line.productId << ' ' << line.quantity << ' ' << line.unitPrice
                 << ' ' << std::quoted(line.productNameSnapshot) << '\n';
+        if (o.payment) {
+            const auto& p = *o.payment;
+            out << "PAY " << p.paymentId << ' ' << p.amount << ' ' << p.paymentMethod
+                << ' ' << p.status << ' ' << std::quoted(p.transactionId) << ' ' << p.paidAt << '\n';
+        }
         out.close();
         if (!out) return false;
+#ifdef _WIN32
+        return MoveFileExW(tmp.c_str(),file.c_str(),MOVEFILE_WRITE_THROUGH |
+                           (replacing ? MOVEFILE_REPLACE_EXISTING : 0)) != 0;
+#else
         fs::rename(tmp,file);
+#endif
         return true;
     }
 }
@@ -151,7 +161,7 @@ bool BuyerController::updateCartItem(int id, int quantity)
 
 bool BuyerController::loadOrders()
 {
-    error = "無法完整讀取訂單，請檢查本機 Orders 資料夾。暫停結帳。";
+    error = "無法完整讀取訂單，請檢查本機 Orders 資料夾。暫停結帳與付款。";
     try {
         auto folder = orderFolder();
         if (folder.empty()) return false;
@@ -166,7 +176,7 @@ bool BuyerController::loadOrders()
             long long timestamp;
             std::string store, status;
             if (!(in >> id >> owner >> timestamp >> store >> status >> count >> total)
-                || id < 1001 || id > 2000000000 || owner <= 0 || status != "PendingPayment"
+                || id < 1001 || id > 2000000000 || owner <= 0 || (status != "PendingPayment" && status != "Paid" && status != "Cancelled")
                 || count < 1 || count > 50 || entry.path().stem() != fs::path(std::to_string(id))) return false;
             Order order(id,owner,store,timestamp);
             for (int i=0;i<count;++i) {
@@ -177,8 +187,27 @@ bool BuyerController::loadOrders()
                     return p.getProductId()==line.productId;
                 });
                 if (book==staged.end() || book->getSeller().getUsername()!=store ||
-                    !book->reserveStock(line.quantity)) return false;
+                    line.quantity < 1 || line.quantity > 100 || line.unitPrice > 100000) return false;
+                if (status != "Cancelled" && !book->reserveStock(line.quantity)) return false;
+                if (status == "Paid" && !book->deductReservedStock(line.quantity)) return false;
                 order.addItem(line);
+            }
+            if (status != "PendingPayment") {
+                PaymentRecord p{};
+                std::string tag;
+                if (!(in >> tag >> p.paymentId >> p.amount >> p.paymentMethod >> p.status
+                         >> std::quoted(p.transactionId) >> p.paidAt)
+                    || tag != "PAY" || p.paymentId != id || p.amount != total
+                    || p.paymentMethod != "Simulation") return false;
+                if (status == "Paid") {
+                    if (p.status != "Success" || p.paidAt <= 0 ||
+                        p.transactionId != "SIM-" + std::to_string(id)) return false;
+                    order.markPaid();
+                } else {
+                    if (p.status != "Failed" || p.paidAt || !p.transactionId.empty()) return false;
+                    order.cancel();
+                }
+                order.payment = p;
             }
             in >> std::ws;
             if (!in.eof() || order.calculateTotal()!=total) return false;
@@ -232,5 +261,53 @@ const Order* BuyerController::checkout()
     } catch (const std::exception&) {
         error="結帳失敗，請確認本機資料夾可寫入。購物車已保留。";
         return nullptr;
+    }
+}
+
+std::string BuyerController::pay(int orderId, bool simulatedSuccess)
+{
+    error.clear();
+    if (isGuest()) return "NotAllowed";
+    try {
+#ifdef _WIN32
+        struct Guard {
+            HANDLE h = CreateMutexW(nullptr,FALSE,L"Local\\EcommerceProject_Checkout_4");
+            ~Guard() { if (h) CloseHandle(h); }
+        } guard;
+        if (!guard.h || GetLastError()==ERROR_ALREADY_EXISTS) {
+            error="其他視窗正在處理訂單，請稍後重試。"; return "Error";
+        }
+#endif
+
+        if (!isDemo()) {
+            BuyerController fresh(currentBuyer);
+            if (!fresh.error.empty()) { error = fresh.error; return "Error"; }
+            orders.swap(fresh.orders);
+            catalog.swap(fresh.catalog);
+            nextId = fresh.nextId;
+        }
+        auto updated = orders;
+        for (auto& order : updated) {
+            if (order.orderId != orderId || order.buyerId != currentBuyer->getBuyerId()) continue;
+            auto staged = catalog;
+            Payment payment(order, staged);
+            auto result = payment.initiatePayment(simulatedSuccess);
+            if (result == "NotAllowed") return result;
+            if (result == "Error") {
+                error = "庫存保留紀錄異常，未變更訂單。";
+                return result;
+            }
+            if (!isDemo() && !writeOrder(order,true)) {
+                error = "無法儲存付款結果，請檢查訂單資料夾權限。";
+                return "Error";
+            }
+            orders.swap(updated);
+            catalog.swap(staged);
+            return result;
+        }
+        return "NotAllowed";
+    } catch (const std::exception&) {
+        error = "無法更新訂單，請確認本機檔案可讀寫。";
+        return "Error";
     }
 }

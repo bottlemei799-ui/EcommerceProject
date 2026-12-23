@@ -24,6 +24,13 @@ public:
         reservedQuantity += quantity;
         return true;
     }
+    int getReservedQuantity() const { return reservedQuantity; }
+    bool deductReservedStock(int quantity) {
+        if (quantity <= 0 || quantity > reservedQuantity || quantity > stockQuantity) return false;
+        stockQuantity -= quantity;
+        reservedQuantity -= quantity;
+        return true;
+    }
     void releaseReservedStock(int quantity) {
         if (quantity > 0 && quantity <= reservedQuantity) reservedQuantity -= quantity;
     }
