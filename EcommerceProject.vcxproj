@@ -200,6 +200,7 @@
     <None Include="Database\03_accounts.sql" />
     <None Include="Database\04_products.sql" />
     <None Include="Database\05_cart.sql" />
+    <None Include="Database\06_checkout.sql" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
