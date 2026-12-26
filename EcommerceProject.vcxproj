@@ -203,6 +203,7 @@
     <None Include="Database\06_checkout.sql" />
     <None Include="Database\07_payment.sql" />
     <None Include="Database\08_shipment.sql" />
+    <None Include="Database\09_queries.sql" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

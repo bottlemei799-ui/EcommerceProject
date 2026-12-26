@@ -139,5 +139,8 @@
     <None Include="Database\08_shipment.sql">
       <Filter>Database</Filter>
     </None>
+    <None Include="Database\09_queries.sql">
+      <Filter>Database</Filter>
+    </None>
   </ItemGroup>
 </Project>
