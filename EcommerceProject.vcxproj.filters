@@ -124,5 +124,11 @@
     <None Include="Database\03_accounts.sql">
       <Filter>Database</Filter>
     </None>
+    <None Include="Database\04_products.sql">
+      <Filter>Database</Filter>
+    </None>
+    <None Include="Database\05_cart.sql">
+      <Filter>Database</Filter>
+    </None>
   </ItemGroup>
 </Project>
