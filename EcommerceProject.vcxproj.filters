@@ -133,5 +133,8 @@
     <None Include="Database\06_checkout.sql">
       <Filter>Database</Filter>
     </None>
+    <None Include="Database\07_payment.sql">
+      <Filter>Database</Filter>
+    </None>
   </ItemGroup>
 </Project>
