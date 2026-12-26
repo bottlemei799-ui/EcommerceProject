@@ -118,5 +118,11 @@
     <None Include="Database\01_schema_v2.sql">
       <Filter>Database</Filter>
     </None>
+    <None Include="Database\02_seed.sql">
+      <Filter>Database</Filter>
+    </None>
+    <None Include="Database\03_accounts.sql">
+      <Filter>Database</Filter>
+    </None>
   </ItemGroup>
 </Project>
